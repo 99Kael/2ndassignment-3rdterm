@@ -1,4 +1,5 @@
 
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   Box,
@@ -6,30 +7,65 @@ import {
   Card,
   CardContent,
   Typography,
+  CircularProgress,
+  Alert,
 } from "@mui/material";
-
-const products = [
-  { id: 1, name: "Wireless Headphones", price: 299000 },
-  { id: 2, name: "Mechanical Keyboard", price: 450000 },
-  { id: 3, name: "Gaming Mouse", price: 175000 },
-];
 
 function ProductDetail() {
   const { id } = useParams();
 
-  const product = products.find(
-    (item) => item.id === Number(id)
-  );
+  const [book, setBook] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!product) {
+  useEffect(() => {
+    const fetchBook = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const response = await fetch(
+          `http://localhost:3000/api/buku/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to fetch book");
+        }
+
+        setBook(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBook();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <Box sx={{ textAlign: "center", mt: 5 }}>
+        <CircularProgress />
+        <Typography sx={{ mt: 2 }}>Loading book details...</Typography>
+      </Box>
+    );
+  }
+
+  if (error || !book) {
     return (
       <Box sx={{ p: 4, textAlign: "center" }}>
-        <Typography variant="h4" gutterBottom>
-          Product Not Found
-        </Typography>
-
-        <Button component={Link} to="/products" variant="contained">
-          Back to Products
+        <Alert severity="error">
+          {error || "Book not found"}
+        </Alert>
+        <Button component={Link} to="/products" variant="contained" sx={{ mt: 2 }}>
+          Back to Books
         </Button>
       </Box>
     );
@@ -40,19 +76,27 @@ function ProductDetail() {
       <Card sx={{ borderRadius: 2, boxShadow: 3 }}>
         <CardContent sx={{ p: 4 }}>
           <Typography variant="h4" gutterBottom>
-            {product.name}
+            {book.judul}
           </Typography>
 
-          <Typography
-            variant="h5"
-            color="primary"
-            sx={{ mb: 2 }}
-          >
-            Rp {product.price.toLocaleString("id-ID")}
+          <Typography variant="body1" sx={{ mb: 1 }}>
+            ISBN: {book.isbn}
           </Typography>
 
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            Product ID: {product.id}
+          <Typography variant="body1" sx={{ mb: 1 }}>
+            Author: {book.penulis}
+          </Typography>
+
+          <Typography variant="body1" sx={{ mb: 1 }}>
+            Publisher: {book.penerbit}
+          </Typography>
+
+          <Typography variant="body1" sx={{ mb: 1 }}>
+            Publication Year: {book.tahun_terbit}
+          </Typography>
+
+          <Typography variant="body1" sx={{ mb: 3 }}>
+            Stock: {book.stok}
           </Typography>
 
           <Button
@@ -60,7 +104,7 @@ function ProductDetail() {
             to="/products"
             variant="contained"
           >
-            Back to Products
+            Back to Books
           </Button>
         </CardContent>
       </Card>
